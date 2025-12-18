@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String     @id @default(cuid())
+  name      String
+  email     String     @unique
+  password  String
+  role      Role       @default(CASHIER)
+  phone     String?    // for Admin SMS alerts
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  sales    Sale[]
+  expenses Expense[]
+
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  CASHIER
+  ACCOUNTANT
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  sku           String   @unique
+  name          String
+  category      String
+  size          String
+  color         String
+  supplierId    String?
+  purchasePrice Float
+  sellingPrice  Float
+  stock         Int
+  lowStockLimit Int      @default(5)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  supplier Supplier?  @relation(fields: [supplierId], references: [id])
+  sales    SaleItem[]
+  alerts   Alert[]
+
+  @@map("products")
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  contact   String?
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+  payments SupplierPayment[]
+
+  @@map("suppliers")
+}
+
+model Sale {
+  id        String      @id @default(cuid())
+  userId    String
+  total     Float
+  discount  Float       @default(0)
+  tax       Float       @default(0)
+  payment   PaymentType
+  createdAt DateTime    @default(now())
+
+  user  User       @relation(fields: [userId], references: [id])
+  items SaleItem[]
+
+  @@map("sales")
+}
+
+model SaleItem {
+  id        String @id @default(cuid())
+  saleId    String
+  productId String
+  quantity  Int
+  price     Float
+  subtotal  Float
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("sale_items")
+}
+
+enum PaymentType {
+  CASH
+  CARD
+  WALLET
+  BANK_TRANSFER
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  userId    String
+  category  String
+  amount    Float
+  note      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("expenses")
+}
+
+model SupplierPayment {
+  id         String      @id @default(cuid())
+  supplierId String
+  amount     Float
+  method     PaymentType
+  paidAt     DateTime    @default(now())
+  note       String?
+
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@map("supplier_payments")
+}
+
+model Alert {
+  id        String   @id @default(cuid())
+  productId String
+  message   String
+  createdAt DateTime @default(now())
+  resolved  Boolean  @default(false)
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("alerts")
+}
+
+model Setting {
+  id                   String   @id @default(cuid())
+  shopName             String   @default("My Clothing Shop")
+  shopAddress          String?
+  shopPhone            String?
+  currency             String   @default("USD")
+  globalLowStockLimit  Int      @default(5)
+  enableSmsAlerts      Boolean  @default(true)
+  adminPhoneNumber     String?
+  allowDiscounts       Boolean  @default(true)
+  taxRate              Float    @default(0.0)
+  paymentMethods       Json     @default("[\"CASH\", \"CARD\", \"WALLET\"]")
+  expenseCategories    Json     @default("[\"Rent\", \"Salary\", \"Utilities\", \"Marketing\"]")
+  defaultTheme         String   @default("light")
+  language             String   @default("en")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("settings")
+}
