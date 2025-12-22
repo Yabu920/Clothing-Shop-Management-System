@@ -1,25 +1,39 @@
-"use client"
 
-import { useState } from "react"
-import Link from "next/link"
-import { useSession, signOut } from "next-auth/react"
-import { Button } from "@/components/ui/button"
+// components/navigation.tsx
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Home, Package, ShoppingCart, BarChart3, Settings, AlertTriangle, User, LogOut, Menu } from "lucide-react"
+} from "@/components/ui/dropdown-menu";
+import {
+  Home,
+  Package,
+  ShoppingCart,
+  BarChart3,
+  Settings,
+  AlertTriangle,
+  User,
+  LogOut,
+  Menu,
+} from "lucide-react";
 
 export function Navigation() {
-  const { data: session } = useSession()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { data: session } = useSession();
+  const router = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  if (!session) return null
+  if (!session) return null;
 
-  const { role } = session.user
+  const { role } = session.user;
 
   const navigationItems = [
     { href: "/", label: "Dashboard", icon: Home, roles: ["ADMIN", "CASHIER", "ACCOUNTANT"] },
@@ -28,9 +42,21 @@ export function Navigation() {
     { href: "/finance", label: "Finance", icon: BarChart3, roles: ["ADMIN", "ACCOUNTANT"] },
     { href: "/alerts", label: "Alerts", icon: AlertTriangle, roles: ["ADMIN", "CASHIER"] },
     { href: "/admin", label: "Admin", icon: Settings, roles: ["ADMIN"] },
-  ]
+  ];
 
-  const visibleItems = navigationItems.filter((item) => item.roles.includes(role))
+  const visibleItems = navigationItems.filter((item) => item.roles.includes(role));
+
+  const handleLogout = async () => {
+    // close mobile menu if open
+    setMobileMenuOpen(false);
+
+    // prevent NextAuth from redirecting to a default page
+    await signOut({ redirect: false });
+
+    // force user to sign-in page
+    router.push("/auth/signin");
+    router.refresh();
+  };
 
   return (
     <nav className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -45,7 +71,7 @@ export function Navigation() {
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center space-x-6 ml-8">
           {visibleItems.map((item) => {
-            const Icon = item.icon
+            const Icon = item.icon;
             return (
               <Link
                 key={item.href}
@@ -55,7 +81,7 @@ export function Navigation() {
                 <Icon className="h-4 w-4" />
                 <span>{item.label}</span>
               </Link>
-            )
+            );
           })}
         </div>
 
@@ -78,15 +104,18 @@ export function Navigation() {
                 <span className="hidden sm:inline">{session.user.name}</span>
               </Button>
             </DropdownMenuTrigger>
+
             <DropdownMenuContent align="end">
               <DropdownMenuItem disabled>
                 <User className="mr-2 h-4 w-4" />
                 {session.user.name} ({role})
               </DropdownMenuItem>
+
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => signOut()}>
+
+              <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
-                Sign out
+                Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -98,7 +127,7 @@ export function Navigation() {
         <div className="md:hidden border-t bg-background">
           <div className="px-4 py-2 space-y-1">
             {visibleItems.map((item) => {
-              const Icon = item.icon
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
@@ -109,11 +138,20 @@ export function Navigation() {
                   <Icon className="h-4 w-4" />
                   <span>{item.label}</span>
                 </Link>
-              )
+              );
             })}
+
+            {/* Mobile Logout */}
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center space-x-2 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Logout</span>
+            </button>
           </div>
         </div>
       )}
     </nav>
-  )
+  );
 }

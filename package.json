@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "dev": "next dev",
+    "dev": "cross-env SERVER_BOOT_ID=%RANDOM% next dev",
     "lint": "next lint",
     "start": "next start"
   },
@@ -78,6 +78,7 @@
     "@types/node": "^22",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "cross-env": "^10.1.0",
     "postcss": "^8.5",
     "prisma": "^7.0.1",
     "tailwindcss": "^4.1.12",
